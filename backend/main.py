@@ -60,7 +60,15 @@ async def root():
 @app.get("/health")
 async def health():
     """Health check endpoint."""
-    return {"status": "healthy", "vault_path": str(settings.vault_path)}
+    from backend.skills.base import copilot_manager
+
+    copilot_status = await copilot_manager.health_check()
+
+    return {
+        "status": "healthy" if copilot_status["healthy"] else "degraded",
+        "vault_path": str(settings.vault_path),
+        "copilot": copilot_status,
+    }
 
 
 if __name__ == "__main__":
