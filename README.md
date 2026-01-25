@@ -54,7 +54,7 @@
 
 ```bash
 # 1. Clone and enter the repository
-git clone https://github.com/yourusername/braindump-butler.git
+git clone https://github.com/SchwarziLukas/braindump-butler.git
 cd braindump-butler
 
 # 2. Create and activate virtual environment
@@ -88,7 +88,7 @@ Open **http://localhost:8000** in your browser.
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/braindump-butler.git
+git clone https://github.com/SchwarziLukas/braindump-butler.git
 cd braindump-butler
 
 # Create and activate virtual environment
