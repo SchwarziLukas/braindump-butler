@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <em>AI-powered note-taking assistant that automatically structures your notes and saves them to an Obsidian vault.</em>
+  <em>Github Copilot SDK powered note-taking assistant that automatically structures your notes and saves them to an Obsidian vault.</em>
 </p>
 
 ## Features
