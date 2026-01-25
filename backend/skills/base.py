@@ -271,21 +271,19 @@ class BaseSkill(ABC):
 
         session = None
         try:
-            # Create session with system prompt as custom agent
-            session = await client.create_session(
-                model=self.model,
-                custom_agents=[{
-                    "name": self.name,
-                    "display_name": self.description,
-                    "prompt": self.system_prompt,
-                }],
-            )
+            # Create session with system message for the skill's system prompt
+            session = await client.create_session({
+                "model": self.model,
+                "system_message": {
+                    "content": self.system_prompt,
+                },
+            })
 
             # Register event handler
             session.on(handle_event)
 
             # Send the user prompt
-            await session.send(prompt=user_prompt)
+            await session.send({"prompt": user_prompt})
 
             # Wait for response (with timeout)
             try:
