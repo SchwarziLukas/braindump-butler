@@ -54,8 +54,8 @@
 
 ```bash
 # 1. Clone and enter the repository
-git clone https://github.com/yourusername/PersonalAssistant.git
-cd PersonalAssistant
+git clone https://github.com/yourusername/braindump-butler.git
+cd braindump-butler
 
 # 2. Create and activate virtual environment
 python3 -m venv .venv
@@ -88,8 +88,8 @@ Open **http://localhost:8000** in your browser.
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/PersonalAssistant.git
-cd PersonalAssistant
+git clone https://github.com/yourusername/braindump-butler.git
+cd braindump-butler
 
 # Create and activate virtual environment
 python3 -m venv .venv
@@ -223,7 +223,7 @@ Edit knowledge manually via API: `GET/POST /api/knowledge/`
 ## Project Structure
 
 ```
-PersonalAssistant/
+braindump-butler/
 ├── backend/
 │   ├── main.py              # FastAPI app
 │   ├── config.py            # Settings
