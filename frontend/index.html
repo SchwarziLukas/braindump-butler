@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="description" content="AI-powered note-taking assistant">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="icon" type="image/png" href="/static/images/logo-192.png">
+    <link rel="apple-touch-icon" href="/static/images/logo-192.png">
+    <title>BrainDump Butler</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Markdown Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
+</head>
+<body>
+    <div class="app">
+        <header>
+            <div class="header-brand">
+                <img src="/static/images/logo-192.png" alt="BrainDump Butler" class="header-logo">
+                <h1>BrainDump Butler</h1>
+            </div>
+            <div class="status" id="status">
+                <span class="status-dot"></span>
+                <span class="status-text">Ready</span>
+            </div>
+            <button class="lang-toggle" id="langToggle" title="Switch language">EN</button>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="create" data-i18n="tab_create">New Note</button>
+            <button class="tab-btn" data-tab="refine">Refine</button>
+            <button class="tab-btn" data-tab="templates">Templates</button>
+            <button class="tab-btn" data-tab="browse">Browse</button>
+        </nav>
+
+        <main>
+            <!-- CREATE TAB -->
+            <section class="tab-content active" id="tab-create">
+                <div class="input-section">
+                    <div class="note-type-selector">
+                        <button class="type-btn active" data-type="">Auto</button>
+                        <button class="type-btn" data-type="daily">Daily</button>
+                        <button class="type-btn" data-type="meeting">Meeting</button>
+                        <button class="type-btn" data-type="idea">Idea</button>
+                        <button class="type-btn" data-type="project">Project</button>
+                    </div>
+
+                    <div class="context-input">
+                        <input type="text" id="context" data-i18n-placeholder="context_placeholder" placeholder="Context (optional, e.g. meeting name)">
+                    </div>
+
+                    <div class="note-input">
+                        <textarea
+                            id="noteContent"
+                            data-i18n-placeholder="note_placeholder"
+                            placeholder="Enter or paste your note...
+
+Examples:
+- Meeting with Team Alpha, topics: Q2 roadmap, new features
+- Idea: Automatic backup for vault
+- Today: Tasks completed, tomorrow sprint planning"
+                            rows="10"
+                        ></textarea>
+                    </div>
+
+                    <div class="actions">
+                        <button id="submitBtn" class="primary-btn">
+                            <span class="btn-text" data-i18n="btn_process">Process & Save</span>
+                            <span class="btn-loading" hidden>Processing...</span>
+                        </button>
+                        <button id="clearBtn" class="secondary-btn">Clear</button>
+                    </div>
+                </div>
+
+                <!-- Clarification Questions -->
+                <section class="questions-section" id="questionsSection" hidden>
+                    <div class="section-header">
+                        <h2 data-i18n="questions_title">Questions</h2>
+                        <span class="section-info" data-i18n="questions_info">Answer the questions for better structuring</span>
+                    </div>
+                    <div id="questionsList" class="questions-list"></div>
+                    <div class="actions">
+                        <button id="submitAnswers" class="primary-btn" data-i18n="btn_submit_answers">Submit Answers</button>
+                        <button id="skipQuestions" class="secondary-btn" data-i18n="btn_skip">Skip</button>
+                    </div>
+                </section>
+
+                <!-- Result Display -->
+                <section class="result-section" id="resultSection" hidden>
+                    <div class="section-header">
+                        <h2 data-i18n="result_title">Result</h2>
+                        <div class="result-actions">
+                            <button id="refineResultBtn" class="secondary-btn small">Refine</button>
+                        </div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-header">
+                            <span class="result-title" id="resultTitle"></span>
+                            <span class="result-type" id="resultType"></span>
+                        </div>
+                        <div class="result-meta">
+                            <div class="result-tags" id="resultTags"></div>
+                            <div class="result-path" id="resultPath"></div>
+                        </div>
+                        <div class="result-status" id="resultStatus"></div>
+
+                        <!-- Execution Info -->
+                        <div class="execution-info" id="executionInfo"></div>
+
+                        <!-- Suggestions -->
+                        <div class="suggestions" id="suggestions" hidden>
+                            <h4 data-i18n="suggestions_title">Suggestions</h4>
+                            <div id="suggestionsList"></div>
+                        </div>
+
+                        <!-- Content Toggle -->
+                        <div class="content-toggle">
+                            <button class="toggle-btn active" data-view="rendered">Rendered</button>
+                            <button class="toggle-btn" data-view="raw">Raw</button>
+                        </div>
+                        <div class="result-content-rendered markdown-body" id="resultContentRendered"></div>
+                        <pre class="result-content" id="resultContent" hidden></pre>
+                    </div>
+                </section>
+            </section>
+
+            <!-- REFINE TAB -->
+            <section class="tab-content" id="tab-refine">
+                <div class="refine-container">
+                    <div class="refine-header">
+                        <h2 data-i18n="refine_title">Interactive Refining</h2>
+                        <p data-i18n="refine_desc">Let the AI assistant help you get more out of your notes.</p>
+                    </div>
+
+                    <!-- Mode Selector -->
+                    <div class="refine-modes">
+                        <button class="mode-btn active" data-mode="probe">
+                            <span class="mode-icon">?</span>
+                            <span class="mode-name">Probe</span>
+                            <span class="mode-desc" data-i18n="mode_probe_desc">Deeper questions</span>
+                        </button>
+                        <button class="mode-btn" data-mode="extract">
+                            <span class="mode-icon">!</span>
+                            <span class="mode-name">Extract</span>
+                            <span class="mode-desc" data-i18n="mode_extract_desc">Action items & decisions</span>
+                        </button>
+                        <button class="mode-btn" data-mode="improve">
+                            <span class="mode-icon">+</span>
+                            <span class="mode-name">Improve</span>
+                            <span class="mode-desc" data-i18n="mode_improve_desc">Improvement suggestions</span>
+                        </button>
+                    </div>
+
+                    <!-- Note Input for Refine -->
+                    <div class="refine-input" id="refineInputSection">
+                        <textarea
+                            id="refineNoteContent"
+                            data-i18n-placeholder="refine_placeholder"
+                            placeholder="Paste the content of a note you want to refine here..."
+                            rows="8"
+                        ></textarea>
+                        <button id="startRefineBtn" class="primary-btn" data-i18n="btn_start_session">Start Session</button>
+                    </div>
+
+                    <!-- Chat Interface -->
+                    <div class="refine-chat" id="refineChatSection" hidden>
+                        <div class="chat-messages" id="chatMessages"></div>
+                        <div class="chat-input">
+                            <textarea id="chatInput" data-i18n-placeholder="chat_placeholder" placeholder="Your response..." rows="2"></textarea>
+                            <button id="sendChatBtn" class="primary-btn" data-i18n="btn_send">Send</button>
+                        </div>
+                        <div class="chat-actions">
+                            <button id="extractAllBtn" class="secondary-btn" data-i18n="btn_extract_all">Extract All</button>
+                            <button id="endSessionBtn" class="secondary-btn" data-i18n="btn_end_session">End Session</button>
+                        </div>
+                    </div>
+
+                    <!-- Extracted Data -->
+                    <div class="extracted-data" id="extractedData" hidden>
+                        <h3 data-i18n="extracted_data_title">Extracted Data</h3>
+                        <div class="extracted-section" id="extractedActionItems"></div>
+                        <div class="extracted-section" id="extractedDecisions"></div>
+                        <div class="extracted-section" id="extractedInsights"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TEMPLATES TAB -->
+            <section class="tab-content" id="tab-templates">
+                <div class="templates-container">
+                    <div class="templates-header">
+                        <h2 data-i18n="templates_title">Note Templates</h2>
+                        <p data-i18n="templates_desc">Manage and create templates for your notes</p>
+                    </div>
+
+                    <!-- Template List -->
+                    <div class="templates-list" id="templatesList">
+                        <div class="templates-grid" id="templatesGrid"></div>
+                    </div>
+
+                    <!-- Template Generator -->
+                    <div class="template-generator">
+                        <h3 data-i18n="create_template_title">Create New Template</h3>
+                        <div class="generator-form">
+                            <textarea
+                                id="templateDescription"
+                                data-i18n-placeholder="template_desc_placeholder"
+                                placeholder="Describe the template, e.g.:
+- 1:1 meeting with employee
+- Sprint retrospective
+- Book notes with quotes
+- Project kickoff meeting"
+                                rows="4"
+                            ></textarea>
+                            <div class="generator-options">
+                                <select id="templateType">
+                                    <option value="general" data-i18n="type_general">General</option>
+                                    <option value="meeting">Meeting</option>
+                                    <option value="daily">Daily</option>
+                                    <option value="idea" data-i18n="type_idea">Idea</option>
+                                    <option value="project" data-i18n="type_project">Project</option>
+                                </select>
+                                <select id="templateModel" data-i18n-title="model_select_title" title="AI model for template generation">
+                                    <option value="" data-i18n="loading_models">Loading models...</option>
+                                </select>
+                                <button id="generateTemplateBtn" class="primary-btn">
+                                    <span class="btn-text" data-i18n="btn_generate">Generate Template</span>
+                                    <span class="btn-loading" hidden data-i18n="generating">Generating...</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Template Preview/Editor -->
+                    <div class="template-preview" id="templatePreview" hidden>
+                        <div class="preview-header">
+                            <h3 data-i18n="template_preview_title">Template Preview</h3>
+                            <div class="preview-actions">
+                                <button id="saveTemplateBtn" class="primary-btn small" data-i18n="btn_save">Save</button>
+                                <button id="refineTemplateBtn" class="secondary-btn small" data-i18n="btn_refine">Refine</button>
+                                <button id="closePreviewBtn" class="secondary-btn small" data-i18n="btn_close">Close</button>
+                            </div>
+                        </div>
+                        <div class="preview-meta">
+                            <input type="text" id="previewName" data-i18n-placeholder="template_name_placeholder" placeholder="Template Name">
+                            <input type="text" id="previewDescription" data-i18n-placeholder="description_placeholder" placeholder="Description">
+                        </div>
+                        <div class="preview-variables" id="previewVariables"></div>
+                        <pre class="preview-content" id="previewContent"></pre>
+                    </div>
+
+                    <!-- Refine Dialog -->
+                    <div class="template-refine" id="templateRefine" hidden>
+                        <div class="refine-header">
+                            <h3 data-i18n="refine_template_title">Refine Template</h3>
+                        </div>
+                        <textarea
+                            id="refineFeedback"
+                            data-i18n-placeholder="refine_feedback_placeholder"
+                            placeholder="What should be changed in the template?"
+                            rows="3"
+                        ></textarea>
+                        <div class="refine-actions">
+                            <button id="submitRefineBtn" class="primary-btn" data-i18n="btn_apply_changes">Apply Changes</button>
+                            <button id="cancelRefineBtn" class="secondary-btn" data-i18n="btn_cancel">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BROWSE TAB -->
+            <section class="tab-content" id="tab-browse">
+                <div class="browse-header">
+                    <input type="text" id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="Search notes..." class="search-input">
+                </div>
+                <div class="vault-stats" id="vaultStats"></div>
+                <div class="recent-notes" id="recentNotes">
+                    <p class="empty-state" data-i18n="no_notes_yet">No notes yet</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="sync-status" id="syncStatus">
+                <button id="syncBtn" class="icon-btn" title="Sync to GitHub">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"/>
+                    </svg>
+                </button>
+                <span id="syncText">Not synced</span>
+            </div>
+        </footer>
+        <!-- Note Viewer Modal -->
+        <div class="note-modal" id="noteModal" hidden>
+            <div class="note-modal-backdrop" id="noteModalBackdrop"></div>
+            <div class="note-modal-content">
+                <div class="note-modal-header">
+                    <h2 id="noteModalTitle" data-i18n="note_title">Note</h2>
+                    <button class="note-modal-close" id="noteModalClose">&times;</button>
+                </div>
+                <div class="note-modal-meta" id="noteModalMeta"></div>
+                <div class="note-modal-body markdown-body" id="noteModalBody"></div>
+                <div class="note-modal-actions">
+                    <button id="noteModalRefine" class="primary-btn">Refine</button>
+                    <button id="noteModalEdit" class="secondary-btn" data-i18n="btn_edit">Edit</button>
+                    <button id="noteModalCopyRaw" class="secondary-btn" data-i18n="btn_copy_raw">Copy Raw</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- GitHub Connect Modal -->
+        <div class="github-modal" id="githubModal" hidden>
+            <div class="github-modal-backdrop" id="githubModalBackdrop"></div>
+            <div class="github-modal-content">
+                <div class="github-modal-header">
+                    <h2 data-i18n="github_connect_title">Connect GitHub</h2>
+                    <button class="github-modal-close" id="githubModalClose">&times;</button>
+                </div>
+                <div class="github-modal-body">
+                    <p data-i18n="github_connect_desc">Enter the URL of your GitHub repository:</p>
+                    <input type="text" id="githubRepoUrl" placeholder="https://github.com/user/repo.git">
+                </div>
+                <div class="github-modal-actions">
+                    <button id="githubConnectBtn" class="primary-btn" data-i18n="btn_connect">Connect</button>
+                    <button id="githubCancelBtn" class="secondary-btn" data-i18n="btn_cancel">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Markdown Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/highlight.min.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
