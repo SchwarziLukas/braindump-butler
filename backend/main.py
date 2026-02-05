@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pathlib import Path
 
-from backend.api import notes, sync, knowledge, refine, templates, models
+from backend.api import notes, sync, knowledge, refine, templates, models, todos
 from backend.config import settings
 from backend.services.template_service import template_service
 
@@ -40,6 +40,7 @@ app.include_router(sync.router, prefix="/api")
 app.include_router(knowledge.router, prefix="/api")
 app.include_router(refine.router, prefix="/api")
 app.include_router(templates.router, prefix="/api")
+app.include_router(todos.router, prefix="/api")
 app.include_router(models.router)
 
 # Static files (frontend)

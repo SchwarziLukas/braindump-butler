@@ -152,6 +152,27 @@ Examples:
             status_error: 'Error:',
             status_load_failed: 'Could not load note',
 
+            // Todos tab
+            tab_todos: 'Todos',
+            todos_title: 'Todo List',
+            todo_placeholder: 'Add a new todo...',
+            btn_add_todo: 'Add',
+            priority_low: 'Low',
+            priority_medium: 'Medium',
+            priority_high_label: 'High',
+            todo_tags_placeholder: 'Tags (comma separated)',
+            filter_all: 'All',
+            filter_open: 'Open',
+            filter_done: 'Done',
+            no_todos: 'No todos yet',
+            status_todo_added: 'Todo added!',
+            status_todo_updated: 'Todo updated',
+            status_todo_deleted: 'Todo deleted',
+            status_please_enter_todo: 'Please enter a todo',
+            todo_open_count: 'open',
+            todo_done_count: 'done',
+            confirm_delete_todo: 'Delete this todo?',
+
             // Confirm dialogs
             confirm_delete_template: 'Really delete template?',
         },
@@ -294,6 +315,27 @@ Beispiele:
             status_please_enter_repo: 'Bitte Repository-URL eingeben',
             status_error: 'Fehler:',
             status_load_failed: 'Notiz konnte nicht geladen werden',
+
+            // Todos tab
+            tab_todos: 'Todos',
+            todos_title: 'Aufgabenliste',
+            todo_placeholder: 'Neue Aufgabe hinzufügen...',
+            btn_add_todo: 'Hinzufügen',
+            priority_low: 'Niedrig',
+            priority_medium: 'Mittel',
+            priority_high_label: 'Hoch',
+            todo_tags_placeholder: 'Tags (kommagetrennt)',
+            filter_all: 'Alle',
+            filter_open: 'Offen',
+            filter_done: 'Erledigt',
+            no_todos: 'Noch keine Aufgaben',
+            status_todo_added: 'Aufgabe hinzugefügt!',
+            status_todo_updated: 'Aufgabe aktualisiert',
+            status_todo_deleted: 'Aufgabe gelöscht',
+            status_please_enter_todo: 'Bitte Aufgabe eingeben',
+            todo_open_count: 'offen',
+            todo_done_count: 'erledigt',
+            confirm_delete_todo: 'Aufgabe wirklich löschen?',
 
             // Confirm dialogs
             confirm_delete_template: 'Template wirklich löschen?',
@@ -584,6 +626,10 @@ const state = {
     // Browse tab
     searchQuery: '',
 
+    // Todos tab
+    todos: [],
+    todoFilter: 'all',
+
     // Templates tab
     templates: [],
     currentTemplate: null,
@@ -664,6 +710,17 @@ const el = {
     submitRefineBtn: document.getElementById('submitRefineBtn'),
     cancelRefineBtn: document.getElementById('cancelRefineBtn'),
 
+    // Todos tab
+    todoInput: document.getElementById('todoInput'),
+    todoPriority: document.getElementById('todoPriority'),
+    todoDueDate: document.getElementById('todoDueDate'),
+    todoTags: document.getElementById('todoTags'),
+    addTodoBtn: document.getElementById('addTodoBtn'),
+    todoList: document.getElementById('todoList'),
+    todosOpenCount: document.getElementById('todosOpenCount'),
+    todosDoneCount: document.getElementById('todosDoneCount'),
+    todoFilterBtns: document.querySelectorAll('.todo-filter-btn'),
+
     // Footer
     syncBtn: document.getElementById('syncBtn'),
     syncText: document.getElementById('syncText'),
@@ -685,6 +742,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initTypeSelector();
     initCreateTab();
     initRefineTab();
+    initTodosTab();
     initTemplatesTab();
     initBrowseTab();
     initSync();
@@ -766,6 +824,11 @@ function switchTab(tabId) {
     if (tabId === 'browse') {
         loadRecentNotes();
         loadVaultStats();
+    }
+
+    // Load todos when switching to todos tab
+    if (tabId === 'todos') {
+        loadTodos();
     }
 
     // Load templates when switching to templates tab
@@ -1332,6 +1395,209 @@ async function handleEndSession() {
     el.chatMessages.innerHTML = '';
 
     setStatus(i18n.t('status_session_ended'), 'ready');
+}
+
+// =============================================================================
+// TODOS TAB
+// =============================================================================
+function initTodosTab() {
+    el.addTodoBtn?.addEventListener('click', handleAddTodo);
+
+    // Enter to add in input
+    el.todoInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            handleAddTodo();
+        }
+    });
+
+    // Filter buttons
+    el.todoFilterBtns?.forEach(btn => {
+        btn.addEventListener('click', () => {
+            el.todoFilterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.todoFilter = btn.dataset.filter;
+            renderTodos();
+        });
+    });
+}
+
+async function loadTodos() {
+    try {
+        const response = await fetch(`${API_BASE}/todos/`);
+        const data = await response.json();
+
+        state.todos = data.todos || [];
+        updateTodoStats(data.open_count || 0, data.done_count || 0);
+        renderTodos();
+    } catch (error) {
+        console.error('Failed to load todos:', error);
+    }
+}
+
+function updateTodoStats(open, done) {
+    if (el.todosOpenCount) {
+        el.todosOpenCount.textContent = `${open} ${i18n.t('todo_open_count')}`;
+    }
+    if (el.todosDoneCount) {
+        el.todosDoneCount.textContent = `${done} ${i18n.t('todo_done_count')}`;
+    }
+}
+
+function renderTodos() {
+    if (!el.todoList) return;
+
+    let filtered = state.todos;
+    if (state.todoFilter === 'open') {
+        filtered = state.todos.filter(t => !t.done);
+    } else if (state.todoFilter === 'done') {
+        filtered = state.todos.filter(t => t.done);
+    }
+
+    if (filtered.length === 0) {
+        el.todoList.innerHTML = `<p class="empty-state">${i18n.t('no_todos')}</p>`;
+        return;
+    }
+
+    el.todoList.innerHTML = filtered.map(todo => {
+        const doneClass = todo.done ? 'done' : '';
+        const priorityClass = `priority-${todo.priority}`;
+        const checkedAttr = todo.done ? 'checked' : '';
+
+        let metaHtml = '';
+
+        // Priority badge
+        metaHtml += `<span class="todo-priority-badge ${todo.priority}">${todo.priority}</span>`;
+
+        // Due date
+        if (todo.due) {
+            const isOverdue = !todo.done && new Date(todo.due) < new Date();
+            const overdueClass = isOverdue ? 'overdue' : '';
+            metaHtml += `<span class="todo-due ${overdueClass}">${todo.due}</span>`;
+        }
+
+        // Tags
+        if (todo.tags && todo.tags.length > 0) {
+            metaHtml += todo.tags.map(t => `<span class="todo-tag">#${t}</span>`).join('');
+        }
+
+        // Done date
+        if (todo.done_date) {
+            metaHtml += `<span class="todo-done-date">${todo.done_date}</span>`;
+        }
+
+        return `
+            <div class="todo-item ${doneClass} ${priorityClass}" data-id="${todo.id}">
+                <input type="checkbox" class="todo-checkbox" ${checkedAttr} data-id="${todo.id}">
+                <div class="todo-body">
+                    <span class="todo-text">${escapeHtml(todo.text)}</span>
+                    <div class="todo-meta">${metaHtml}</div>
+                </div>
+                <div class="todo-actions">
+                    <button class="todo-delete-btn" data-id="${todo.id}" title="Delete">x</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    // Attach event listeners
+    el.todoList.querySelectorAll('.todo-checkbox').forEach(cb => {
+        cb.addEventListener('change', () => handleToggleTodo(cb.dataset.id, cb.checked));
+    });
+
+    el.todoList.querySelectorAll('.todo-delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleDeleteTodo(btn.dataset.id);
+        });
+    });
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+async function handleAddTodo() {
+    const text = el.todoInput?.value.trim();
+    if (!text) {
+        setStatus(i18n.t('status_please_enter_todo'), 'error');
+        return;
+    }
+
+    const priority = el.todoPriority?.value || 'medium';
+    const due = el.todoDueDate?.value || null;
+    const tagsRaw = el.todoTags?.value.trim() || '';
+    const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+    el.addTodoBtn.disabled = true;
+
+    try {
+        const response = await fetch(`${API_BASE}/todos/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, priority, due, tags }),
+        });
+
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.detail || i18n.t('status_error'));
+        }
+
+        // Clear form
+        el.todoInput.value = '';
+        el.todoDueDate.value = '';
+        el.todoTags.value = '';
+        el.todoPriority.value = 'medium';
+
+        await loadTodos();
+        setStatus(i18n.t('status_todo_added'), 'success');
+    } catch (error) {
+        console.error('Add todo error:', error);
+        setStatus(`${i18n.t('status_error')} ${error.message}`, 'error');
+    } finally {
+        el.addTodoBtn.disabled = false;
+    }
+}
+
+async function handleToggleTodo(todoId, done) {
+    try {
+        const response = await fetch(`${API_BASE}/todos/${todoId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ done }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update todo');
+        }
+
+        await loadTodos();
+        setStatus(i18n.t('status_todo_updated'), 'success');
+    } catch (error) {
+        console.error('Toggle todo error:', error);
+        setStatus(`${i18n.t('status_error')} ${error.message}`, 'error');
+    }
+}
+
+async function handleDeleteTodo(todoId) {
+    if (!confirm(i18n.t('confirm_delete_todo'))) return;
+
+    try {
+        const response = await fetch(`${API_BASE}/todos/${todoId}`, {
+            method: 'DELETE',
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to delete todo');
+        }
+
+        await loadTodos();
+        setStatus(i18n.t('status_todo_deleted'), 'success');
+    } catch (error) {
+        console.error('Delete todo error:', error);
+        setStatus(`${i18n.t('status_error')} ${error.message}`, 'error');
+    }
 }
 
 // =============================================================================

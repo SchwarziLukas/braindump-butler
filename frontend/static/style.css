@@ -969,6 +969,302 @@ section h2 {
 }
 
 /* ==========================================================================
+   TODOS TAB
+   ========================================================================== */
+.todos-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.todos-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.todos-stats {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.875rem;
+}
+
+.todos-open {
+    color: var(--warning);
+}
+
+.todos-done {
+    color: var(--success);
+}
+
+/* Add Todo Form */
+.todo-add-form {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+}
+
+.todo-add-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.todo-text-input {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+}
+
+.todo-text-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.todo-text-input::placeholder {
+    color: var(--text-secondary);
+}
+
+.primary-btn.small {
+    flex: 0 0 auto;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.875rem;
+}
+
+.todo-add-options {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.todo-add-options select,
+.todo-date-input,
+.todo-tags-input {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-size: 0.8rem;
+}
+
+.todo-date-input {
+    color-scheme: dark;
+}
+
+.todo-tags-input {
+    flex: 1;
+    min-width: 150px;
+}
+
+.todo-add-options select:focus,
+.todo-date-input:focus,
+.todo-tags-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+/* Filters */
+.todo-filters {
+    display: flex;
+    gap: 0;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius);
+    padding: 0.25rem;
+    width: fit-content;
+}
+
+.todo-filter-btn {
+    padding: 0.375rem 0.75rem;
+    background: transparent;
+    border: none;
+    border-radius: calc(var(--radius) - 2px);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.todo-filter-btn:hover {
+    color: var(--text-primary);
+}
+
+.todo-filter-btn.active {
+    background: var(--accent);
+    color: white;
+}
+
+/* Todo List */
+.todo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.todo-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: all 0.2s;
+}
+
+.todo-item:hover {
+    border-color: var(--accent);
+}
+
+.todo-item.done {
+    opacity: 0.6;
+}
+
+.todo-item.done .todo-text {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+}
+
+.todo-item.priority-high {
+    border-left: 3px solid var(--error);
+}
+
+.todo-item.priority-medium {
+    border-left: 3px solid var(--warning);
+}
+
+.todo-item.priority-low {
+    border-left: 3px solid var(--success);
+}
+
+.todo-checkbox {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-tertiary);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.todo-checkbox:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.todo-checkbox:checked::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-bottom: 2px;
+}
+
+.todo-checkbox:hover {
+    border-color: var(--accent);
+}
+
+.todo-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.todo-text {
+    font-size: 0.9rem;
+    word-break: break-word;
+}
+
+.todo-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.todo-due {
+    color: var(--warning);
+}
+
+.todo-due.overdue {
+    color: var(--error);
+}
+
+.todo-tag {
+    background: var(--bg-tertiary);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    color: var(--accent);
+}
+
+.todo-priority-badge {
+    font-size: 0.65rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.todo-priority-badge.high {
+    background: var(--error);
+    color: white;
+}
+
+.todo-priority-badge.medium {
+    background: var(--warning);
+    color: #1a1a2e;
+}
+
+.todo-priority-badge.low {
+    background: var(--success);
+    color: white;
+}
+
+.todo-actions {
+    flex-shrink: 0;
+    display: flex;
+    gap: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.todo-item:hover .todo-actions {
+    opacity: 1;
+}
+
+.todo-delete-btn {
+    padding: 0.25rem 0.5rem;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+}
+
+.todo-delete-btn:hover {
+    background: var(--error);
+    color: white;
+}
+
+/* ==========================================================================
    BROWSE TAB
    ========================================================================== */
 .browse-header {

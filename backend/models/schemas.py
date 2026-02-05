@@ -12,6 +12,53 @@ class NoteType(str, Enum):
     GENERAL = "general"
 
 
+class TodoPriority(str, Enum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class TodoItem(BaseModel):
+    """A single todo item."""
+
+    id: str = Field(..., description="Unique identifier")
+    text: str = Field(..., min_length=1, description="Todo description")
+    done: bool = Field(False, description="Completion status")
+    priority: TodoPriority = Field(TodoPriority.MEDIUM, description="Priority level")
+    due: str | None = Field(None, description="Due date (YYYY-MM-DD)")
+    tags: list[str] = Field(default_factory=list, description="Tags")
+    created: str = Field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d"))
+    done_date: str | None = Field(None, description="Completion date")
+
+
+class TodoCreateInput(BaseModel):
+    """Input for creating a new todo."""
+
+    text: str = Field(..., min_length=1)
+    priority: TodoPriority = Field(TodoPriority.MEDIUM)
+    due: str | None = None
+    tags: list[str] = Field(default_factory=list)
+
+
+class TodoUpdateInput(BaseModel):
+    """Input for updating a todo."""
+
+    text: str | None = None
+    done: bool | None = None
+    priority: TodoPriority | None = None
+    due: str | None = None
+    tags: list[str] | None = None
+
+
+class TodoListResponse(BaseModel):
+    """Response containing the full todo list."""
+
+    todos: list[TodoItem]
+    total: int
+    open_count: int
+    done_count: int
+
+
 class NoteInput(BaseModel):
     """Raw note input from user."""
 

@@ -31,6 +31,7 @@
         <nav class="tabs">
             <button class="tab-btn active" data-tab="create" data-i18n="tab_create">New Note</button>
             <button class="tab-btn" data-tab="refine">Refine</button>
+            <button class="tab-btn" data-tab="todos" data-i18n="tab_todos">Todos</button>
             <button class="tab-btn" data-tab="templates">Templates</button>
             <button class="tab-btn" data-tab="browse">Browse</button>
         </nav>
@@ -183,6 +184,48 @@ Examples:
                         <div class="extracted-section" id="extractedActionItems"></div>
                         <div class="extracted-section" id="extractedDecisions"></div>
                         <div class="extracted-section" id="extractedInsights"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TODOS TAB -->
+            <section class="tab-content" id="tab-todos">
+                <div class="todos-container">
+                    <div class="todos-header">
+                        <h2 data-i18n="todos_title">Todo List</h2>
+                        <div class="todos-stats">
+                            <span class="todos-open" id="todosOpenCount">0 open</span>
+                            <span class="todos-done" id="todosDoneCount">0 done</span>
+                        </div>
+                    </div>
+
+                    <!-- Add Todo Form -->
+                    <div class="todo-add-form">
+                        <div class="todo-add-row">
+                            <input type="text" id="todoInput" data-i18n-placeholder="todo_placeholder" placeholder="Add a new todo..." class="todo-text-input">
+                            <button id="addTodoBtn" class="primary-btn small" data-i18n="btn_add_todo">Add</button>
+                        </div>
+                        <div class="todo-add-options">
+                            <select id="todoPriority">
+                                <option value="low" data-i18n="priority_low">Low</option>
+                                <option value="medium" selected data-i18n="priority_medium">Medium</option>
+                                <option value="high" data-i18n="priority_high_label">High</option>
+                            </select>
+                            <input type="date" id="todoDueDate" class="todo-date-input">
+                            <input type="text" id="todoTags" data-i18n-placeholder="todo_tags_placeholder" placeholder="Tags (comma separated)" class="todo-tags-input">
+                        </div>
+                    </div>
+
+                    <!-- Filter / View Controls -->
+                    <div class="todo-filters">
+                        <button class="todo-filter-btn active" data-filter="all" data-i18n="filter_all">All</button>
+                        <button class="todo-filter-btn" data-filter="open" data-i18n="filter_open">Open</button>
+                        <button class="todo-filter-btn" data-filter="done" data-i18n="filter_done">Done</button>
+                    </div>
+
+                    <!-- Todo List -->
+                    <div class="todo-list" id="todoList">
+                        <p class="empty-state" data-i18n="no_todos">No todos yet</p>
                     </div>
                 </div>
             </section>
