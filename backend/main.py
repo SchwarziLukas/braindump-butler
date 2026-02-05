@@ -1,12 +1,13 @@
 """BrainDump Butler - AI-powered note-taking with Obsidian integration."""
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from pathlib import Path
 
-from backend.api import notes, sync, knowledge, refine, templates, models
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.api import knowledge, models, notes, refine, sync, templates, transcribe
 from backend.config import settings
 from backend.services.template_service import template_service
 
@@ -40,6 +41,7 @@ app.include_router(sync.router, prefix="/api")
 app.include_router(knowledge.router, prefix="/api")
 app.include_router(refine.router, prefix="/api")
 app.include_router(templates.router, prefix="/api")
+app.include_router(transcribe.router, prefix="/api")
 app.include_router(models.router)
 
 # Static files (frontend)
@@ -60,14 +62,17 @@ async def root():
 @app.get("/health")
 async def health():
     """Health check endpoint."""
+    from backend.services.whisper_service import whisper_service
     from backend.skills.base import copilot_manager
 
     copilot_status = await copilot_manager.health_check()
+    whisper_status = await whisper_service.health_check()
 
     return {
         "status": "healthy" if copilot_status["healthy"] else "degraded",
         "vault_path": str(settings.vault_path),
         "copilot": copilot_status,
+        "whisper": whisper_status,
     }
 
 

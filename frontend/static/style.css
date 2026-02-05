@@ -271,6 +271,96 @@ section h2 {
 }
 
 /* ==========================================================================
+   VOICE RECORDING CONTROLS
+   ========================================================================== */
+.voice-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.record-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.record-btn:hover {
+    border-color: var(--error);
+    color: var(--error);
+    background: var(--bg-tertiary);
+}
+
+.record-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.record-btn svg {
+    flex-shrink: 0;
+}
+
+.stop-record-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--error);
+    border: 1px solid var(--error);
+    border-radius: var(--radius);
+    color: white;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    animation: pulse-recording 1.5s infinite;
+}
+
+.stop-record-btn:hover {
+    background: #dc2626;
+}
+
+.stop-record-btn svg {
+    flex-shrink: 0;
+}
+
+@keyframes pulse-recording {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+.recording-timer {
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', Consolas, monospace;
+    font-size: 0.875rem;
+    color: var(--error);
+    font-weight: 600;
+}
+
+.recording-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--error);
+}
+
+.recording-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--error);
+    animation: pulse-recording 1s infinite;
+}
+
+/* ==========================================================================
    BUTTONS
    ========================================================================== */
 .actions {
@@ -1576,6 +1666,10 @@ footer {
 
     .actions {
         flex-direction: column;
+    }
+
+    .voice-controls {
+        flex-wrap: wrap;
     }
 
     .result-header {

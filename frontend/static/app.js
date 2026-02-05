@@ -152,6 +152,17 @@ Examples:
             status_error: 'Error:',
             status_load_failed: 'Could not load note',
 
+            // Voice recording
+            btn_record: 'Record',
+            btn_stop_recording: 'Stop',
+            status_recording: 'Recording...',
+            status_transcribing: 'Transcribing...',
+            status_transcription_complete: 'Transcription complete',
+            error_microphone_denied: 'Microphone access denied. Please allow microphone access in your browser settings.',
+            error_recording_failed: 'Recording failed. Please try again.',
+            error_transcription_failed: 'Transcription failed.',
+            error_browser_no_recording: 'Your browser does not support audio recording.',
+
             // Confirm dialogs
             confirm_delete_template: 'Really delete template?',
         },
@@ -294,6 +305,17 @@ Beispiele:
             status_please_enter_repo: 'Bitte Repository-URL eingeben',
             status_error: 'Fehler:',
             status_load_failed: 'Notiz konnte nicht geladen werden',
+
+            // Voice recording
+            btn_record: 'Aufnehmen',
+            btn_stop_recording: 'Stopp',
+            status_recording: 'Aufnahme...',
+            status_transcribing: 'Transkribiere...',
+            status_transcription_complete: 'Transkription abgeschlossen',
+            error_microphone_denied: 'Mikrofonzugriff verweigert. Bitte erlaube den Mikrofonzugriff in den Browser-Einstellungen.',
+            error_recording_failed: 'Aufnahme fehlgeschlagen. Bitte versuche es erneut.',
+            error_transcription_failed: 'Transkription fehlgeschlagen.',
+            error_browser_no_recording: 'Dein Browser unterstützt keine Audioaufnahme.',
 
             // Confirm dialogs
             confirm_delete_template: 'Template wirklich löschen?',
@@ -566,6 +588,114 @@ const NoteViewer = {
 };
 
 // =============================================================================
+// AUDIO RECORDER
+// =============================================================================
+const AudioRecorder = {
+    mediaRecorder: null,
+    chunks: [],
+    startTime: null,
+    timerInterval: null,
+    stream: null,
+
+    isSupported() {
+        return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    },
+
+    getPreferredMimeType() {
+        const types = [
+            'audio/webm;codecs=opus',
+            'audio/webm',
+            'audio/ogg;codecs=opus',
+            'audio/mp4',
+        ];
+        for (const type of types) {
+            if (MediaRecorder.isTypeSupported(type)) {
+                return type;
+            }
+        }
+        return '';
+    },
+
+    async start() {
+        if (!this.isSupported()) {
+            throw new Error(i18n.t('error_browser_no_recording'));
+        }
+
+        this.stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+                sampleRate: 16000,
+            }
+        });
+
+        const mimeType = this.getPreferredMimeType();
+        const options = mimeType ? { mimeType } : {};
+
+        this.mediaRecorder = new MediaRecorder(this.stream, options);
+        this.chunks = [];
+        this.startTime = Date.now();
+
+        this.mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) {
+                this.chunks.push(e.data);
+            }
+        };
+
+        this.mediaRecorder.start(1000); // Collect data every second
+
+        // Start timer display
+        this._startTimer();
+    },
+
+    stop() {
+        return new Promise((resolve) => {
+            if (!this.mediaRecorder || this.mediaRecorder.state === 'inactive') {
+                resolve(null);
+                return;
+            }
+
+            this.mediaRecorder.onstop = () => {
+                const mimeType = this.mediaRecorder.mimeType || 'audio/webm';
+                const blob = new Blob(this.chunks, { type: mimeType });
+                this._cleanup();
+                resolve(blob);
+            };
+
+            this.mediaRecorder.stop();
+        });
+    },
+
+    _startTimer() {
+        const timerEl = document.getElementById('recordingTimer');
+        if (!timerEl) return;
+
+        timerEl.hidden = false;
+        this.timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+            const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const secs = String(elapsed % 60).padStart(2, '0');
+            timerEl.textContent = `${mins}:${secs}`;
+        }, 1000);
+    },
+
+    _cleanup() {
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        if (this.stream) {
+            this.stream.getTracks().forEach(track => track.stop());
+            this.stream = null;
+        }
+        this.mediaRecorder = null;
+        this.chunks = [];
+        this.startTime = null;
+    },
+};
+
+// =============================================================================
 // STATE
 // =============================================================================
 const state = {
@@ -607,6 +737,11 @@ const el = {
     context: document.getElementById('context'),
     submitBtn: document.getElementById('submitBtn'),
     clearBtn: document.getElementById('clearBtn'),
+    recordBtn: document.getElementById('recordBtn'),
+    stopRecordBtn: document.getElementById('stopRecordBtn'),
+    recordingTimer: document.getElementById('recordingTimer'),
+    recordingIndicator: document.getElementById('recordingIndicator'),
+    voiceControls: document.getElementById('voiceControls'),
     questionsSection: document.getElementById('questionsSection'),
     questionsList: document.getElementById('questionsList'),
     submitAnswers: document.getElementById('submitAnswers'),
@@ -805,12 +940,113 @@ function initCreateTab() {
     el.skipQuestions.addEventListener('click', handleSkipQuestions);
     el.refineResultBtn?.addEventListener('click', handleRefineFromResult);
 
+    // Voice recording
+    initVoiceRecording();
+
     // Keyboard shortcut: Ctrl/Cmd + Enter to submit
     el.noteContent.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
             handleSubmit();
         }
     });
+}
+
+// =============================================================================
+// VOICE RECORDING
+// =============================================================================
+function initVoiceRecording() {
+    if (!AudioRecorder.isSupported()) {
+        // Hide voice controls if browser doesn't support recording
+        if (el.voiceControls) el.voiceControls.hidden = true;
+        return;
+    }
+
+    el.recordBtn?.addEventListener('click', handleStartRecording);
+    el.stopRecordBtn?.addEventListener('click', handleStopRecording);
+}
+
+async function handleStartRecording() {
+    try {
+        await AudioRecorder.start();
+
+        // Update UI: show stop button, hide record button
+        el.recordBtn.hidden = true;
+        el.stopRecordBtn.hidden = false;
+        el.recordingIndicator.hidden = false;
+        el.recordingTimer.hidden = false;
+
+        setStatus(i18n.t('status_recording'), 'loading');
+    } catch (error) {
+        console.error('Recording start error:', error);
+
+        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+            setStatus(i18n.t('error_microphone_denied'), 'error');
+        } else {
+            setStatus(`${i18n.t('error_recording_failed')} ${error.message}`, 'error');
+        }
+    }
+}
+
+async function handleStopRecording() {
+    const blob = await AudioRecorder.stop();
+
+    // Reset UI
+    el.recordBtn.hidden = false;
+    el.stopRecordBtn.hidden = true;
+    el.recordingIndicator.hidden = true;
+    el.recordingTimer.hidden = true;
+
+    if (!blob || blob.size === 0) {
+        setStatus(i18n.t('error_recording_failed'), 'error');
+        return;
+    }
+
+    // Upload and transcribe
+    await uploadAndTranscribe(blob);
+}
+
+async function uploadAndTranscribe(blob) {
+    setStatus(i18n.t('status_transcribing'), 'loading');
+    el.submitBtn.disabled = true;
+    el.recordBtn.disabled = true;
+
+    try {
+        const formData = new FormData();
+        formData.append('audio', blob, 'recording.webm');
+
+        // Pass current UI language as optional hint
+        if (i18n.currentLang) {
+            formData.append('language', i18n.currentLang);
+        }
+
+        const response = await fetch(`${API_BASE}/transcribe/`, {
+            method: 'POST',
+            body: formData,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || i18n.t('error_transcription_failed'));
+        }
+
+        // Insert transcribed text into the textarea
+        const textarea = el.noteContent;
+        const currentText = textarea.value;
+        if (currentText.trim()) {
+            textarea.value = currentText + '\n\n' + data.text;
+        } else {
+            textarea.value = data.text;
+        }
+
+        setStatus(i18n.t('status_transcription_complete'), 'success');
+    } catch (error) {
+        console.error('Transcription error:', error);
+        setStatus(`${i18n.t('error_transcription_failed')} ${error.message}`, 'error');
+    } finally {
+        el.submitBtn.disabled = false;
+        el.recordBtn.disabled = false;
+    }
 }
 
 async function handleSubmit() {
